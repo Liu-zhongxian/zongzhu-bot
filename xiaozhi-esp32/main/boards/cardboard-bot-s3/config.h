@@ -27,7 +27,7 @@
 #define DISPLAY_MIRROR_X true
 #define DISPLAY_MIRROR_Y true
 
-// 机器人部件（第 1 步只把舵机信号拉低，免得上电乱动；动作在后面的步骤加）
+// 机器人部件（动作见 cardboard_robot.h）
 #define IR_LEFT_GPIO     GPIO_NUM_4   // J1-4 左红外 OUT，遮挡时低电平
 #define IR_RIGHT_GPIO    GPIO_NUM_5   // J1-5 右红外 OUT
 #define SERVO_PAN_GPIO   GPIO_NUM_6   // J1-6 水平舵机

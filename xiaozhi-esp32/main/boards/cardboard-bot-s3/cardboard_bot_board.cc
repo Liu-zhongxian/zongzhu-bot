@@ -1,5 +1,5 @@
 // 小纸壳机器人（ESP32-S3-DevKitC-1 N16R8）跑宗主：I2S 麦克风 + I2S 功放 + 1.3" SH1106 OLED，
-// 照 bread-compact-wifi 的做法。舵机、红外、触摸在后面的步骤接进来。
+// 照 bread-compact-wifi 的做法；舵机、红外、触摸的动作在 cardboard_robot.h。
 #include "wifi_board.h"
 #include "codecs/no_audio_codec.h"
 #include "display/oled_display.h"
@@ -7,6 +7,7 @@
 #include "button.h"
 #include "config.h"
 #include "zongzhu/ota_default.h"
+#include "cardboard_robot.h"
 
 #include <esp_log.h>
 #include <driver/i2c_master.h>
@@ -23,16 +24,7 @@ private:
     esp_lcd_panel_handle_t panel_ = nullptr;
     Display* display_ = nullptr;
     Button boot_button_;
-
-    // 舵机信号脚上电是浮空的，舵机可能乱转；先拉低，和原固件 servoRelease() 一样
-    void HoldServos() {
-        gpio_config_t io = {};
-        io.pin_bit_mask = (1ULL << SERVO_PAN_GPIO) | (1ULL << SERVO_TILT_GPIO);
-        io.mode = GPIO_MODE_OUTPUT;
-        ESP_ERROR_CHECK(gpio_config(&io));
-        gpio_set_level(SERVO_PAN_GPIO, 0);
-        gpio_set_level(SERVO_TILT_GPIO, 0);
-    }
+    CardboardRobot* robot_ = nullptr;
 
     void InitializeDisplayI2c() {
         i2c_master_bus_config_t bus_config = {
@@ -101,10 +93,11 @@ private:
 public:
     CardboardBotBoard() : boot_button_(BOOT_BUTTON_GPIO) {
         SeedDefaultOtaUrl();
-        HoldServos();
+        robot_ = new CardboardRobot();  // 先把舵机信号拉低，上电不乱转
         InitializeDisplayI2c();
         InitializeSh1106Display();
         InitializeButtons();
+        robot_->Start();
     }
 
     virtual AudioCodec* GetAudioCodec() override {
