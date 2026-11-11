@@ -692,3 +692,21 @@ class BoardWakeWordTest(unittest.IsolatedAsyncioTestCase):
                 await control.board_wake_word(config, self.conn, "你好小雨")
         self.assertIn("同一版", str(caught.exception))
         change.assert_not_awaited()
+
+    def test_each_board_type_finds_its_own_assets_package(self):
+        from core.gateway import wake_assets
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "web").mkdir()
+        (root / "web" / "boards.json").write_text(
+            '[{"id": "szp", "package": "zongzhu-szp-2.5.2.9", "assets": "generated_assets.bin"},'
+            ' {"id": "cardboard", "package": "zongzhu-cardboard-2.5.2.9", "assets": "generated_assets.bin"}]')
+        for package in ("zongzhu-szp-2.5.2.9", "zongzhu-cardboard-2.5.2.9"):
+            (root / "firmware" / package).mkdir(parents=True)
+            (root / "firmware" / package / "generated_assets.bin").write_bytes(b"x")
+        for board_type, package in (("lichuang-dev", "zongzhu-szp-2.5.2.9"),
+                                    ("cardboard-bot-s3", "zongzhu-cardboard-2.5.2.9")):
+            path, reason = wake_assets.package_assets(root, board_type, "2.5.2.9")
+            self.assertEqual((path.parent.name, reason), (package, None))
+        self.assertIn("不认识", wake_assets.package_assets(root, "bread-compact-wifi", "2.5.2.9")[1])

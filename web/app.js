@@ -14,6 +14,7 @@ const APP_OFFSETS = [0x20000, 0x410000];
 // Same rule as tools/build_firmware.py.
 const OTA_URL = /^https?:\/\/[A-Za-z0-9.-]+(:\d+)?\/[A-Za-z0-9._~/-]*$/;
 const BOOT_LOG_SECONDS = 45;
+const EYES_UI = { name: "眼睛", detail: "黑底白眼睛，会眨眼、跟随倾斜、被摇晕；支持触摸和三种字幕模式" };
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -202,6 +203,10 @@ function wifiChoice() {
 function update() {
   const picked = document.querySelector('input[name="board"]:checked')?.value;
   state.board = state.boards.find((b) => b.id === picked) || null;
+  // 彩屏板是眼睛界面；单色小屏的板子在 boards.json 里写自己的 ui
+  const ui = state.board?.ui || EYES_UI;
+  $("ui-name").textContent = ui.name;
+  $("ui-detail").textContent = ui.detail;
 
   const custom = document.querySelector('input[name="wake"]:checked')?.value === "custom";
   $("wake-custom").hidden = !custom;

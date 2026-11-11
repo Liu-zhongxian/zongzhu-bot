@@ -25,5 +25,18 @@
     "flashSize": "16MB",
     "package": "zongzhu-stopwatch-2.5.2.9",
     "assets": "generated_assets.bin"
+  },
+  {
+    "id": "cardboard",
+    "name": "小纸壳机器人（ESP32-S3-DevKitC-1 N16R8）",
+    "look": "开发板外接 1.3 寸单色 OLED、两个舵机、两个红外和一个触摸板；数据线插板上丝印 USB 的口（不是 UART）",
+    "chip": "ESP32-S3",
+    "flashSize": "16MB",
+    "package": "zongzhu-cardboard-2.5.2.9",
+    "assets": "generated_assets.bin",
+    "ui": {
+      "name": "单色文字",
+      "detail": "小屏上显示状态和对话文字；空闲时红外跟随、找人、摸头点头，说话时头停住"
+    }
   }
 ]

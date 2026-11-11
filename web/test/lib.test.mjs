@@ -21,8 +21,12 @@ const PACKAGES = {
   szp: join(ROOT, "firmware/zongzhu-szp-2.5.2.9"),
   "1.75c": join(ROOT, "firmware/zongzhu-1.75c-2.5.2.9"),
   stopwatch: join(ROOT, "firmware/zongzhu-stopwatch-2.5.2.9"),
+  cardboard: join(ROOT, "firmware/zongzhu-cardboard-2.5.2.9"),
 };
-const ASSETS = { szp: "generated_assets.bin", "1.75c": "assets.bin", stopwatch: "generated_assets.bin" };
+const ASSETS = {
+  szp: "generated_assets.bin", "1.75c": "assets.bin", stopwatch: "generated_assets.bin",
+  cardboard: "generated_assets.bin",
+};
 
 test("crc32 matches zlib.crc32(data, 0xFFFFFFFF)", () => {
   // Empty input is checked against Python's zlib.crc32(b"", 0xFFFFFFFF); Node 22's zlib returns 0 there.

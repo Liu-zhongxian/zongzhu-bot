@@ -40,7 +40,7 @@
         <button id="connect" class="primary">连接板子</button>
         <button id="connect-any" class="link">弹窗里找不到设备？显示全部串口</button>
       </div>
-      <p class="hint">还是连不上：按住板子上的 <b>BOOT</b> 键，拔插一次 USB，松开 BOOT 后再点"连接板子"。M5Stack StopWatch 没有 BOOT 键：长按复位键约 2 秒，绿灯亮后松开。</p>
+      <p class="hint">还是连不上：按住板子上的 <b>BOOT</b> 键，拔插一次 USB，松开 BOOT 后再点"连接板子"。M5Stack StopWatch 没有 BOOT 键：长按复位键约 2 秒，绿灯亮后松开。小纸壳机器人的开发板有两个 USB-C 口：数据线插丝印 <b>USB</b> 的那个，不是 UART。</p>
       <div id="chip-info" hidden>
         <dl class="facts" id="chip-facts"></dl>
         <p id="board-question">请确认是哪一块板子：</p>
@@ -68,7 +68,7 @@
       <div class="choices">
         <label class="choice">
           <input type="radio" name="ui" value="eyes" checked>
-          <span><b>眼睛</b><small>黑底白眼睛，会眨眼、跟随倾斜、被摇晕；支持触摸和三种字幕模式</small></span>
+          <span><b id="ui-name">眼睛</b><small id="ui-detail">黑底白眼睛，会眨眼、跟随倾斜、被摇晕；支持触摸和三种字幕模式</small></span>
         </label>
         <label class="choice disabled">
           <input type="radio" name="ui" value="ikun" disabled>

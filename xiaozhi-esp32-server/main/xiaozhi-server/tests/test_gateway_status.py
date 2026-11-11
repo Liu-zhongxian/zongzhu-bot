@@ -152,6 +152,10 @@ class StatusTest(unittest.IsolatedAsyncioTestCase):
         status.connected(make_conn(device="aa:bb:cc:dd:ee:02"))
         self.assertIn("板子 ee:02", [b["name"] for b in status.snapshot(CONFIG)["boards"]])
 
+    def test_board_names(self):
+        self.assertEqual([status.board_name(t) for t in ("lichuang-dev", "cardboard-bot-s3", "bread-compact-wifi", "")],
+                         ["立创实战派", "小纸壳机器人", "bread-compact-wifi", "未知板子"])
+
     def test_xiaoai_speaker_is_named_and_not_read_over_mcp(self):
         # 2026-10-30: the Xiaomi speaker (then through open-xiaoai-bridge, now core/gateway/xiaoai/) has no
         # MCP, so reading board info only waited and came back empty

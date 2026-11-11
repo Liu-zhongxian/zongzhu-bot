@@ -151,7 +151,7 @@ The web flasher and the one-line installer do exactly this. Follow it to control
 Either:
 
 - **Recommended: build it yourself with your backend address built in.** Wi-Fi setup then only asks for Wi-Fi. See step 3.
-- **Use a release package**: `firmware/zongzhu-1.75c-2.5.2.9/` for the Waveshare 1.75C (also on [Releases](https://github.com/Liu-zhongxian/zongzhu-bot/releases/latest)), `firmware/zongzhu-szp-2.5.2.9/` for the Lichuang board, `firmware/zongzhu-stopwatch-2.5.2.9/` for the M5Stack StopWatch (not yet run on a board). Release packages don't know your computer's address, so you type the OTA URL during Wi-Fi setup.
+- **Use a release package**: `firmware/zongzhu-1.75c-2.5.2.9/` for the Waveshare 1.75C (also on [Releases](https://github.com/Liu-zhongxian/zongzhu-bot/releases/latest)), `firmware/zongzhu-szp-2.5.2.9/` for the Lichuang board, `firmware/zongzhu-stopwatch-2.5.2.9/` for the M5Stack StopWatch (not yet run on a board), `firmware/zongzhu-cardboard-2.5.2.9/` for the Cardboard Bot. Release packages don't know your computer's address, so you type the OTA URL during Wi-Fi setup.
 
 ### 2. Backend
 
@@ -232,6 +232,7 @@ esptool --chip esp32s3 --port /dev/cu.usbmodemXXXX read-flash 0 ALL zongzhu-back
 python3 tools/build_firmware.py szp   --idf <ESP-IDF dir> --flash /dev/cu.usbmodemXXXX --erase   # Lichuang
 python3 tools/build_firmware.py 1.75c --idf <ESP-IDF dir> --flash /dev/cu.usbmodemXXXX --erase   # Waveshare 1.75C
 python3 tools/build_firmware.py stopwatch --idf <ESP-IDF dir> --flash /dev/cu.usbmodemXXXX --erase   # M5Stack StopWatch (not yet run on a board)
+python3 tools/build_firmware.py cardboard --idf <ESP-IDF dir> --flash /dev/cu.usbmodemXXXX   # Cardboard Bot
 ```
 
 The built-in OTA URL defaults to `http://<this Mac's name>.local:8003/xiaozhi/ota/` (the name from `scutil --get LocalHostName`), so it keeps working when the Mac's LAN IP changes. On first boot the board saves it, so the setup page shows it already filled in. Packages go to `build-output/`; they contain the Mac's name and are not committed.
@@ -320,7 +321,7 @@ These builds default to the official XiaoZhi OTA server. To build in your own ba
 
 | Path | Contents |
 | --- | --- |
-| `xiaozhi-esp32/` | Full firmware source; this project's changes live in `main/boards/common/zongzhu/` (shared) and the board folders (`waveshare/esp32-s3-touch-amoled-1.75/`, `lckfb/szpi-esp32s3/`, `m5stack/stopwatch/`) |
+| `xiaozhi-esp32/` | Full firmware source; this project's changes live in `main/boards/common/zongzhu/` (shared) and the board folders (`waveshare/esp32-s3-touch-amoled-1.75/`, `lckfb/szpi-esp32s3/`, `m5stack/stopwatch/`, `cardboard-bot-s3/`) |
 | `xiaozhi-esp32-server/main/xiaozhi-server/` | The Python backend that actually runs; the Bot bridge is the gateway AI module `core/gateway/agents/grok_webhook.py` (submission and replies in `core/handle/grokBot*.py`), local music is `core/gateway/skills/music/` (the gateway's first skill module), recognition corrections are in `core/utils/asr_text.py` |
 | `firmware/` | Release packages per board: image set, checksums, build info |
 | `web/` | The web flasher and the macOS backend installer `install-mac.sh`, published to GitHub Pages on every push to main |

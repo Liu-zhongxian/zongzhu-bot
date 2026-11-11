@@ -164,7 +164,7 @@ async def change_wake_word(conn, source: bytes, text: str, command: str, reboot:
 
 
 # 板子上报的型号（OTA 的 board.type）里带的字 → web/boards.json 的 id
-BOARD_IDS = (("lichuang", "szp"), ("amoled-1.75", "1.75c"), ("stopwatch", "stopwatch"))
+BOARD_IDS = (("lichuang", "szp"), ("amoled-1.75", "1.75c"), ("stopwatch", "stopwatch"), ("cardboard-bot", "cardboard"))
 # 仓库根目录（里面有 firmware/ 和 web/boards.json）：后端在仓库里跑时就是往上三层；
 # 后端拷到别处跑时在配置里写 gateway.firmware_root
 DEFAULT_ROOT = Path(__file__).resolve().parents[5]

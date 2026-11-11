@@ -39,7 +39,8 @@ def board_entry(package: Path, version: str):
     binary = package / "xiaozhi.bin"
     image = binary.read_bytes()
     desc = firmware.describe(image)
-    board_type = next((t for t in ("lichuang-dev", "esp32-s3-touch-amoled-1.75", "m5stack-stopwatch")
+    board_type = next((t for t in ("lichuang-dev", "esp32-s3-touch-amoled-1.75", "m5stack-stopwatch",
+                                   "cardboard-bot-s3")
                        if variant.startswith(t)), "")
     if desc["version"] != version or desc["project"] != "xiaozhi" or not board_type:
         sys.exit(f"{package.name}：固件读出来是 {desc['project']} {desc['version']}，变体 {variant}，对不上")
