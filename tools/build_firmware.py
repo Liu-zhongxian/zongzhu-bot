@@ -32,6 +32,7 @@ BOARDS = {
     "szp": ("lckfb/szpi-esp32s3", "lichuang-dev-zongzhu"),
     "1.75c": ("waveshare/esp32-s3-touch-amoled-1.75", "esp32-s3-touch-amoled-1.75c"),
     "stopwatch": ("m5stack/stopwatch", "m5stack-stopwatch-zongzhu"),  # not yet run on a board
+    "cardboard": ("cardboard-bot-s3", "cardboard-bot-s3-zongzhu"),  # 小纸壳机器人 ESP32-S3 N16R8
 }
 TEMP_CONFIG = "config.zongzhu-ota.json"
 

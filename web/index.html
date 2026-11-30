@@ -11,9 +11,11 @@
   <header class="top">
     <h1>宗主网页刷机</h1>
     <p id="intro-board">用 USB 把板子接到电脑，按步骤操作。刷机全程在你的浏览器里完成，Wi-Fi 密码等信息只写进板子，不会上传到任何地方。</p>
+    <p id="intro-cardboard" hidden>小纸壳机器人：ESP32-S3-DevKitC-1 N16R8 加屏幕、两个红外、两个舵机、触摸、麦克风和喇叭，装进纸壳。按下面的顺序一块一块接线、刷测试程序、确认没问题，最后刷宗主固件。</p>
     <p id="intro-speaker" hidden>小米智能音箱 Pro（OH2P）刷上补丁固件、装上 Client 后，直接连你的宗主后端，就像一块没有屏幕的宗主板子：喊"宗主"，回答从音箱里念出来，小爱同学照常能用。</p>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-mode="board" aria-selected="true">ESP32 板子</button>
+      <button type="button" role="tab" data-mode="cardboard" aria-selected="false">小纸壳机器人</button>
       <button type="button" role="tab" data-mode="speaker" aria-selected="false">小米音箱 Pro</button>
     </div>
   </header>
@@ -40,7 +42,7 @@
         <button id="connect" class="primary">连接板子</button>
         <button id="connect-any" class="link">弹窗里找不到设备？显示全部串口</button>
       </div>
-      <p class="hint">还是连不上：按住板子上的 <b>BOOT</b> 键，拔插一次 USB，松开 BOOT 后再点"连接板子"。M5Stack StopWatch 没有 BOOT 键：长按复位键约 2 秒，绿灯亮后松开。</p>
+      <p class="hint">还是连不上：按住板子上的 <b>BOOT</b> 键，拔插一次 USB，松开 BOOT 后再点"连接板子"。M5Stack StopWatch 没有 BOOT 键：长按复位键约 2 秒，绿灯亮后松开。小纸壳机器人的开发板有两个 USB-C 口：数据线插丝印 <b>USB</b> 的那个，不是 UART。</p>
       <div id="chip-info" hidden>
         <dl class="facts" id="chip-facts"></dl>
         <p id="board-question">请确认是哪一块板子：</p>
@@ -68,7 +70,7 @@
       <div class="choices">
         <label class="choice">
           <input type="radio" name="ui" value="eyes" checked>
-          <span><b>眼睛</b><small>黑底白眼睛，会眨眼、跟随倾斜、被摇晕；支持触摸和三种字幕模式</small></span>
+          <span><b id="ui-name">眼睛</b><small id="ui-detail">黑底白眼睛，会眨眼、跟随倾斜、被摇晕；支持触摸和三种字幕模式</small></span>
         </label>
         <label class="choice disabled">
           <input type="radio" name="ui" value="ikun" disabled>
@@ -163,6 +165,56 @@
       <button id="prev" class="secondary" type="button">上一步</button>
       <button id="next" class="primary" type="button">下一步</button>
     </div>
+    </div>
+
+    <div id="mode-cardboard" hidden>
+      <section class="step">
+        <h2>准备</h2>
+        <ul class="howto">
+          <li>ESP32-S3-DevKitC-1 <b>N16R8</b> 开发板、能传数据的 USB-C 线、电脑上的 Chrome 或 Edge。</li>
+          <li>模块：1.3 寸 SH1106（或 0.96 寸 SSD1306）OLED、两个红外避障模块、两个 SG90 舵机、TTP223 触摸、ZTS6672 麦克风、HT517 功放和 8Ω 喇叭，母对母杜邦线。</li>
+          <li>多路 DC 电源模块和 12V 1A 适配器：舵机吃 5V、其余模块吃 3.3V，都从电源模块取，开发板和电源模块要共地。只靠电脑 USB 带不动舵机，一动就掉电重启。</li>
+          <li>数据线插开发板上丝印 <b>USB</b> 的口，不是 UART。</li>
+        </ul>
+        <p class="hint">每一步只接这一步要的模块；换接线前先断开外部电源。每张卡片的"刷入本步程序"只写测试程序，不动板子里存的舵机中位；刷完自动重启并连上测试。测试程序会替换板子上原来的宗主固件，全部测完再刷宗主。</p>
+      </section>
+
+      <section class="step">
+        <h2>引脚</h2>
+        <p class="hint">全部在 J1 排针（USB 口朝上看是右列）。宗主固件用的是同一套引脚。</p>
+        <table class="pins">
+          <thead><tr><th>模块</th><th>引脚</th><th>ESP32-S3</th></tr></thead>
+          <tbody>
+            <tr><td>左红外</td><td>OUT</td><td>GPIO4</td></tr>
+            <tr><td>右红外</td><td>OUT</td><td>GPIO5</td></tr>
+            <tr><td>水平舵机</td><td>信号</td><td>GPIO6</td></tr>
+            <tr><td>俯仰舵机</td><td>信号</td><td>GPIO7</td></tr>
+            <tr><td>TTP223 触摸</td><td>OUT</td><td>GPIO15</td></tr>
+            <tr><td>OLED</td><td>SDA / SCL</td><td>GPIO8 / GPIO9</td></tr>
+            <tr><td>功放</td><td>DIN / BCLK / LRC</td><td>GPIO39 / 40 / 41</td></tr>
+            <tr><td>麦克风</td><td>WS / SCK / SD</td><td>GPIO1 / 2 / 42</td></tr>
+            <tr><td>所有模块</td><td>GND</td><td>公共 GND</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div id="cardboard-steps"></div>
+
+      <section class="step">
+        <h2>纸壳</h2>
+        <p>A4 纸 1:1 打印（打印时选"实际大小"，不要缩放），贴到纸板上裁。正脸开孔按 1.3 寸屏，底座前挡板有喇叭孔和麦克风孔。</p>
+        <div class="row">
+          <a class="button" href="assets/cardboard/template-s3.pdf" download>下载裁切模板（PDF）</a>
+          <a class="button secondary" href="assets/cardboard/template-s3.png" target="_blank" rel="noopener">看图片（PNG）</a>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2>刷宗主固件</h2>
+        <p>模块都测过、装进纸壳后，到"ESP32 板子"一页刷宗主固件，第一步选"小纸壳机器人"。刷完后头歪了，在后端网关页面的"舵机校准"卡片里调。</p>
+        <div class="row"><button type="button" class="primary" data-goto="board">去刷宗主固件</button></div>
+      </section>
+      <p class="hint">接线图、测试程序和纸壳模板由 @Drunk 制作。</p>
     </div>
 
     <div id="mode-speaker" hidden>

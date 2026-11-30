@@ -16,7 +16,7 @@ from pathlib import Path
 RECENT_MAX = 30
 # Board types the firmware reports in OTA (board.type) -> the names used in our docs
 BOARD_NAMES = (("lichuang", "立创实战派"), ("amoled-1.75", "微雪 1.75C"), ("stopwatch", "M5Stack StopWatch"),
-               ("open-xiaoai", "小米音箱 Pro"))
+               ("cardboard-bot", "小纸壳机器人"), ("open-xiaoai", "小米音箱 Pro"))
 # Not a board: the Xiaomi speaker, straight into the backend (core/gateway/xiaoai/, type "open-xiaoai");
 # "open-xiaoai-bridge" is the type it had through the old bridge (still in data/gateway_boards.json).
 # No screen and no MCP, so there is nothing to read or set ("bridge" in the snapshot).
@@ -122,6 +122,15 @@ def note_info(device_id, info):
     if device_id:
         _boards.setdefault(device_id, {})["info"] = info
         _save()
+
+
+_robots = {}  # device_id -> (time, the cardboard robot's calibration state); not saved, it is only for the page
+
+
+def note_robot(device_id, robot):
+    """What self.robot.calibrate last answered (core/gateway/control.py robot_calibrate)."""
+    if device_id:
+        _robots[device_id] = (time.time(), robot)
 
 
 def disconnected(conn):
@@ -362,6 +371,7 @@ def snapshot(config):
             "seen": info.get("seen"),
             "info": _with_play(info.get("info"), device_id) if bridge else info.get("info"),
             "bridge": bridge,
+            "robot": _robots[device_id][1] if device_id in _robots else None,
         })
     boards.sort(key=lambda b: (not b["online"], b["name"]))
     recent = [{k: v for k, v in r.items() if not k.startswith("_")} | {"board": names.get(r["device"], "")}

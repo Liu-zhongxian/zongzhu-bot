@@ -2,7 +2,8 @@ import { ESPLoader, Transport } from "./vendor/esptool-js-0.6.1/bundle.js";
 import { parseAppDesc } from "./lib/appdesc.js";
 import { setWakeWord, wakeWordOf } from "./lib/assets.js";
 import { md5 } from "./lib/md5.js";
-import { zongzhuNvs } from "./lib/nvs.js";
+import { cardboardCalibration, zongzhuNvs } from "./lib/nvs.js";
+import { renderCardboard } from "./cardboard.js";
 
 const REPO = "https://github.com/Liu-zhongxian/zongzhu-bot";
 // Only used to pre-fill the pinyin of a custom wake word; typing it works without it.
@@ -14,6 +15,7 @@ const APP_OFFSETS = [0x20000, 0x410000];
 // Same rule as tools/build_firmware.py.
 const OTA_URL = /^https?:\/\/[A-Za-z0-9.-]+(:\d+)?\/[A-Za-z0-9._~/-]*$/;
 const BOOT_LOG_SECONDS = 45;
+const EYES_UI = { name: "眼睛", detail: "黑底白眼睛，会眨眼、跟随倾斜、被摇晕；支持触摸和三种字幕模式" };
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -202,6 +204,10 @@ function wifiChoice() {
 function update() {
   const picked = document.querySelector('input[name="board"]:checked')?.value;
   state.board = state.boards.find((b) => b.id === picked) || null;
+  // 彩屏板是眼睛界面；单色小屏的板子在 boards.json 里写自己的 ui
+  const ui = state.board?.ui || EYES_UI;
+  $("ui-name").textContent = ui.name;
+  $("ui-detail").textContent = ui.detail;
 
   const custom = document.querySelector('input[name="wake"]:checked')?.value === "custom";
   $("wake-custom").hidden = !custom;
@@ -323,10 +329,22 @@ async function flash() {
       }
       files.push({ data, address: part.offset });
     }
+    // The cardboard robot keeps its servo centres in NVS (calibration program or gateway page);
+    // read them before the full erase and write them back. 20 KiB: the Arduino programs' nvs size.
+    let calibration = null;
+    if (state.board.id === "cardboard") {
+      progress("读取板子里存的舵机中位…");
+      try {
+        calibration = cardboardCalibration(await state.loader.readFlash(NVS_OFFSET, 0x5000));
+      } catch (error) {
+        log(`读取舵机中位失败：${error}`);
+      }
+      log(calibration ? `保留舵机中位：水平 ${calibration.pan}°，俯仰 ${calibration.tilt}°` : "板子里没有存舵机中位，用默认 90°");
+    }
     const uuid = crypto.randomUUID();
     files.push({
       address: NVS_OFFSET,
-      data: zongzhuNvs({ uuid, otaUrl: backend.url, ssid: wifi.ssid, password: wifi.password }),
+      data: zongzhuNvs({ uuid, otaUrl: backend.url, ssid: wifi.ssid, password: wifi.password, calibration }),
     });
     files.sort((a, b) => a.address - b.address);
 
@@ -346,7 +364,7 @@ async function flash() {
     const boot = await watchBoot(port);
     $("progress").hidden = true;
     state.flashed = true;
-    showResult({ uuid, backend, wifi, boot });
+    showResult({ uuid, backend, wifi, boot, calibration });
   } catch (error) {
     $("progress").hidden = true;
     log(String(error?.stack || error));
@@ -408,7 +426,7 @@ async function watchBoot(port) {
   return status;
 }
 
-function showResult({ uuid, backend, wifi, boot }) {
+function showResult({ uuid, backend, wifi, boot, calibration }) {
   const box = $("result");
   box.hidden = false;
   box.replaceChildren();
@@ -433,6 +451,9 @@ function showResult({ uuid, backend, wifi, boot }) {
   box.className = `notice ${kind}`;
   box.append(el("p", message));
   const facts = [["MAC", state.mac], ["client-id", uuid], ["后端地址", backend.url]];
+  if (state.board.id === "cardboard") {
+    facts.push(["舵机中位", calibration ? `保留了：水平 ${calibration.pan}°，俯仰 ${calibration.tilt}°` : "默认 90°（板子里原来没存）"]);
+  }
   const dl = el("dl");
   dl.className = "facts";
   for (const [k, v] of facts) {
@@ -478,11 +499,13 @@ function choice(name, value, title, detail, { disabled = false, checked = false,
 
 const GATEWAY_HOST = /^[A-Za-z0-9.-]+$/;
 
+const MODES = ["board", "cardboard", "speaker"];
+
 function showMode(mode) {
-  const speaker = mode === "speaker";
-  $("mode-board").hidden = $("intro-board").hidden = speaker;
-  $("mode-speaker").hidden = $("intro-speaker").hidden = !speaker;
+  if (!MODES.includes(mode)) mode = "board";
+  for (const m of MODES) $(`mode-${m}`).hidden = $(`intro-${m}`).hidden = m !== mode;
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.mode === mode));
+  history.replaceState(null, "", mode === "board" ? location.pathname + location.search : `#${mode}`);
 }
 
 function gatewayHost() {
@@ -519,11 +542,12 @@ function initSpeaker(script, isMac) {
   });
   document.querySelector(".tabs").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-mode]");
-    if (!button) return;
-    history.replaceState(null, "", button.dataset.mode === "speaker" ? "#speaker" : location.pathname + location.search);
-    showMode(button.dataset.mode);
+    if (button) showMode(button.dataset.mode);
   });
-  showMode(location.hash === "#speaker" ? "speaker" : "board");
+  for (const button of document.querySelectorAll("[data-goto]")) {
+    button.addEventListener("click", () => { showMode(button.dataset.goto); scrollTo(0, 0); });
+  }
+  showMode(location.hash.slice(1));
 }
 
 async function init() {
@@ -542,9 +566,10 @@ async function init() {
     $("unsupported").hidden = false;
     $("connect").disabled = $("connect-any").disabled = true;
   }
-  [state.boards, state.wakewords] = await Promise.all(
-    ["boards.json", "wakewords.json"].map(async (f) => (await fresh(f)).json()));
+  [state.boards, state.wakewords, state.cardboard] = await Promise.all(
+    ["boards.json", "wakewords.json", "cardboard.json"].map(async (f) => (await fresh(f)).json()));
   renderWakewords();
+  renderCardboard(state.cardboard, $("cardboard-steps"));
 
   $("connect").addEventListener("click", () => connect(true));
   $("connect-any").addEventListener("click", () => connect(false));

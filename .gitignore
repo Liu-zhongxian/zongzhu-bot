@@ -17,3 +17,6 @@ logs/
 build-output/
 _site/
 local-music/
+
+# 小纸壳机器人接线图素材（商品照片，不进仓库），见 cardboard-teaching/README.md
+cardboard-teaching/tools/source-images/

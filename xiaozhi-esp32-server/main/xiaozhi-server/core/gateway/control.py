@@ -7,6 +7,7 @@
 import asyncio
 import hashlib
 import hmac
+import time
 
 from core.gateway import board_info, board_tools, status
 
@@ -21,6 +22,11 @@ BOARD_ACTIONS = {
 # The board drops the connection right after these, often before answering (2026-10-30).
 LEAVING = {"reboot": "板子正在重启，十几秒后会自己连回来。",
            "wifi_config": "板子已进入配网模式：用手机连它的配网热点（名字在板子屏幕上），在热点页面里选新的 WiFi。"}
+# 小纸壳机器人的舵机校准（2026-11-28，照原工具的"舵机校准"面板）：板子上的 [user] 工具 self.robot.calibrate
+ROBOT_STEPS = {"status", "enter", "default", "custom", "nudge", "save", "exit", "stop", "resume"}
+ROBOT_DONE = {"enter": "进入校准：舵机回到 90°。", "default": "回到 90°。", "custom": "回到保存的中位。",
+              "nudge": "", "save": "保存好了：下次开机也用这个中位。", "exit": "回到正常运行：红外跟随、摸头点头。",
+              "stop": "急停：两路舵机都断开了。", "resume": "舵机恢复供电。", "status": ""}
 MUSIC_ACTIONS = {"music_previous", "music_pause", "music_resume", "music_next", "music_stop", "mac_volume"}
 
 
@@ -87,6 +93,36 @@ async def board_action(conn, action, value=None) -> dict:
     except RuntimeError:
         pass
     return {"message": "已改好。"}
+
+
+async def robot_calibrate(conn, value) -> dict:
+    """value: {"step": ..., "pan": -10..10, "tilt": -10..10}; returns the robot's state for the page."""
+    value = value if isinstance(value, dict) else {}
+    step = str(value.get("step") or "")
+    if step not in ROBOT_STEPS:
+        raise ControlError("不认识的校准操作")
+    try:
+        pan, tilt = int(value.get("pan") or 0), int(value.get("tilt") or 0)
+    except (TypeError, ValueError):
+        raise ControlError("微调要填整数度") from None
+    if not (-10 <= pan <= 10 and -10 <= tilt <= 10):
+        raise ControlError("一次最多微调 10°")
+    # Clicking counts as activity, so the backend does not end the conversation (and drop the board)
+    # after close_connection_no_voice_time while someone is calibrating.
+    conn.last_activity_time = time.time() * 1000
+    try:
+        result = await board_tools.call_board_tool(conn, "self.robot.calibrate",
+                                                   {"action": step, "pan": pan, "tilt": tilt}, timeout=5)
+    except RuntimeError as e:
+        raise ControlError(str(e)) from None
+    robot = board_tools.tool_json(result)
+    if not isinstance(robot, dict):
+        raise ControlError("板子回的不是校准状态")
+    status.note_robot(conn.device_id, robot)
+    if robot.get("error"):
+        raise ControlError(robot["error"])
+    message = ROBOT_DONE[step] or f"水平 {robot.get('pan')}°，俯仰 {robot.get('tilt')}°。"
+    return {"message": message, "robot": robot}
 
 
 def _music_action(action, value):

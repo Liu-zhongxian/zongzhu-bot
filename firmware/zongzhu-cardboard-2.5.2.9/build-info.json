@@ -1,0 +1,14 @@
+{
+  "version": "2.5.2.9",
+  "board": "cardboard-bot-s3",
+  "variant": "cardboard-bot-s3-zongzhu",
+  "hardware": "小纸壳机器人：ESP32-S3-DevKitC-1 N16R8, 1.3\" SH1106 OLED, INMP441/ZTS6672 mic, MAX98357A/HT517 amp, 2 servos, 2 IR, TTP223",
+  "idf": "6.0.1",
+  "freertos_hz": 1000,
+  "app_bytes": 2543408,
+  "assets_bytes": 2951598,
+  "ota_url": "https://api.tenclass.net/xiaozhi/ota/ (stock default; set your own when flashing)",
+  "first_install": "write-flash @flash_args; erase-flash first only if the board ran a different partition layout and fails to boot",
+  "flashed": true,
+  "physical_acceptance": "voice, screen and Wi-Fi checked on a board (2026-11-12, same code built with a local OTA address); servo/IR/touch behaviour not yet checked in a finished shell"
+}

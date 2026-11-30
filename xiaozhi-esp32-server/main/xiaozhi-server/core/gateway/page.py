@@ -92,6 +92,11 @@ class GatewayPageHandler:
                 await firmware.upgrade_now(conn, firmware.download_url(self.config, name))
                 return web.json_response({"message": "板子开始下载固件（屏幕上有进度），装好会自己重启；"
                                                      "重启后几十秒内这里的版本号会变。下载时不要断电。"})
+            if action == "robot_calibrate":
+                conn, reason = _board_conn(body.get("device"))
+                if conn is None:
+                    return web.json_response({"error": reason.replace("再马上运行", "再点")}, status=409)
+                return web.json_response(await control.robot_calibrate(conn, body.get("value")))
             if action == "board_wake_word":
                 conn, reason = _board_conn(body.get("device"))
                 if conn is None:

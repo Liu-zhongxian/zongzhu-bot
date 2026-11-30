@@ -33,7 +33,9 @@ class FakeBoard:
             if params["name"] in self.silent:
                 return
             body = {"self.get_device_status": {"audio_speaker": {"volume": 40}},
-                    "self.get_system_info": {}}.get(params["name"], self.theme_ok)
+                    "self.get_system_info": {},
+                    "self.robot.calibrate": {"mode": "calibrate", "pan": 91, "tilt": 90, "error": ""}
+                    }.get(params["name"], self.theme_ok)
             result = {"content": [{"type": "text", "text": json.dumps(body)}], "isError": False}
         await self.mcp_client.resolve_call_result(request["id"], result)
 
@@ -103,6 +105,19 @@ class BoardActionTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(conn.calls, [(tool, {})])
             self.assertEqual(result["message"], control.LEAVING[action])
 
+
+    async def test_robot_calibrate(self):
+        conn = await self.board()
+        conn.last_activity_time = 0
+        result = await control.robot_calibrate(conn, {"step": "nudge", "pan": 1, "tilt": 0})
+        self.assertEqual(conn.calls, [("self.robot.calibrate", {"action": "nudge", "pan": 1, "tilt": 0})])
+        self.assertEqual(result["message"], "水平 91°，俯仰 90°。")
+        self.assertGreater(conn.last_activity_time, 0)  # clicking keeps the conversation from timing out
+        self.assertEqual(status._robots[conn.device_id][1]["pan"], 91)
+        for bad in ({"step": "spin"}, {"step": "nudge", "pan": 30}, {"step": "nudge", "tilt": "up"}, None):
+            with self.assertRaises(control.ControlError, msg=bad):
+                await control.robot_calibrate(conn, bad)
+        self.assertEqual(len(conn.calls), 1)
 
 class MusicActionTest(unittest.IsolatedAsyncioTestCase):
     async def test_nothing_playing(self):
