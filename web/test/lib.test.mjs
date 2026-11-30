@@ -14,7 +14,7 @@ import zlib from "node:zlib";
 import { parseAppDesc } from "../lib/appdesc.js";
 import { packAssets, readAssets, setWakeWord, wakeWordOf } from "../lib/assets.js";
 import { md5 } from "../lib/md5.js";
-import { buildNvs, crc32, zongzhuNvs } from "../lib/nvs.js";
+import { buildNvs, cardboardCalibration, crc32, readNvs, zongzhuNvs } from "../lib/nvs.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const PACKAGES = {
@@ -73,6 +73,31 @@ test("NVS image holds the Zongzhu settings", () => {
     "wifi:ssid = 测试网络-2.4G",
     "wifi:password = pass word 123",
   ]) assert.ok(dump.includes(line), `${line}\n---\n${dump}`);
+});
+
+test("NVS carries the cardboard robot's servo calibration across a full erase", () => {
+  const image = zongzhuNvs({ uuid: "u", otaUrl: "https://example.com/xiaozhi/ota/", calibration: { pan: 115, tilt: 80 } });
+  assert.deepEqual(readNvs(image, "cbot"), { magic: 0xcb0d, pan_c: 115, tilt_c: 80 });
+  assert.deepEqual(cardboardCalibration(image), { pan: 115, tilt: 80 });
+  assert.deepEqual(readNvs(image, "wifi"), {});  // strings are not numbers
+  assert.equal(cardboardCalibration(zongzhuNvs({ uuid: "u", otaUrl: "https://example.com/" })), null);
+  // A board read back: nvs partition plus the next page (Arduino's nvs is 20 KiB), negative values, bad CRC.
+  const board = new Uint8Array(0x5000).fill(0xff);
+  board.set(buildNvs([{ ns: "x", key: "pan_c", type: "i32", value: 1 },
+    { ns: "cbot", key: "magic", type: "u32", value: 0xcb0d },
+    { ns: "cbot", key: "pan_c", type: "i32", value: -5 }, { ns: "cbot", key: "tilt_c", type: "i32", value: 70 }]));
+  assert.deepEqual(cardboardCalibration(board), { pan: -5, tilt: 70 });
+  board[64 + 3 * 32 + 24] ^= 1;  // corrupt cbot:magic
+  assert.equal(cardboardCalibration(board), null);
+  assert.equal(cardboardCalibration(new Uint8Array(0x5000).fill(0xff)), null);
+  assert.equal(cardboardCalibration(randomBytes(0x5000)), null);
+
+  const tool = process.env.NVS_TOOL;
+  if (!tool) return;
+  const file = join(mkdtempSync(join(tmpdir(), "nvs-")), "nvs.bin");
+  writeFileSync(file, image);
+  const dump = execFileSync("python3", [tool, "-d", "minimal", file]).toString();
+  for (const line of ["cbot:magic = 51981", "cbot:pan_c = 115", "cbot:tilt_c = 80"]) assert.ok(dump.includes(line), dump);
 });
 
 test("NVS without Wi-Fi keeps only the OTA address and client-id", () => {

@@ -153,3 +153,20 @@ pre {
 .tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .howto { margin: 12px 0 0; padding-left: 22px; }
 .howto li { margin: 4px 0; }
+
+.pins { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pins th, .pins td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.pins th { color: var(--muted); font-weight: 500; }
+.photo { margin: 12px 0; }
+.photo img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.photo figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.wires { font-size: 14px; }
+.step h3 { margin: 16px 0 4px; font-size: 16px; }
+a.button { display: inline-block; text-decoration: none; padding: 8px 16px; border-radius: 8px; background: var(--accent); color: var(--accent-text); }
+a.button.secondary { background: none; color: var(--accent); border: 1px solid var(--accent); }
+.photo.small img { max-width: 280px; }
+.test-controls { margin-top: 12px; }
+.test-controls button, .test-controls label { font-size: 14px; }
+button.secondary.danger { color: var(--error); border-color: var(--error); }
+.step progress { width: 100%; margin-top: 12px; }
+button.secondary:disabled { opacity: 0.4; cursor: not-allowed; }

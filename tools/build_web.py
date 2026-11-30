@@ -4,6 +4,8 @@
 Each board in web/boards.json names a package under firmware/. Its files are
 checked against SHA256SUMS, copied to <out>/firmware/<board id>/, and listed with
 their flash offsets (from flash_args) in a manifest.json the page reads. The
+cardboard robot's module-test firmwares (web/cardboard.json, one package with a
+folder per step) are copied the same way to <out>/firmware/cardboard-teaching/<step>/. The
 site's boards.json also gets each package's app ELF SHA-256, so the page can tell
 boards with the same chip apart when one already runs a release package.
 
@@ -79,6 +81,18 @@ def main():
                     "flashArgs": flash_args, "parts": parts}
         (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         print(f"{board['id']}: {board['package']} ({len(parts)} parts, {sum(p['size'] for p in parts):,} bytes)")
+    teaching = json.loads((WEB / "cardboard.json").read_text(encoding="utf-8"))
+    for step in teaching["steps"]:
+        package = REPO / "firmware" / teaching["package"] / step["dir"]
+        flash_args, parts = package_parts(package)
+        target = out / "firmware" / "cardboard-teaching" / step["dir"]
+        target.mkdir(parents=True)
+        for part in parts:
+            shutil.copy2(package / part["file"], target / part["file"])
+        manifest = {"step": step["id"], "package": teaching["package"], "version": teaching["version"],
+                    "flashArgs": flash_args, "parts": parts}
+        (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"cardboard-teaching: {teaching['package']} ({len(teaching['steps'])} steps)")
     (out / "boards.json").write_text(json.dumps(boards, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Site: {out}")
 
