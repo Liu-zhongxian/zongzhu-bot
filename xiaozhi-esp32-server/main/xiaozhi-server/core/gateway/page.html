@@ -303,6 +303,28 @@ function firmwareBlock(b) {
     <p class="note">选编译出来的 xiaozhi.bin，选好就上传。上传时检查：是不是小智固件、型号和芯片对不对、版本是不是更新；型号不对的直接拒绝。
       比板子新的，这个型号的板子下次开机自己下载更新；「立即更新」要板子醒着。新固件起不来会退回旧版。</p>`;
 }
+// 小纸壳机器人的舵机校准（2026-11-28），照原工具的"舵机校准"面板：板子上的 [user] 工具 self.robot.calibrate
+function robotBlock(b) {
+  if (!canControl() || !(b.info?.tools || []).some(t => t.name === "self.robot.calibrate")) return "";
+  const r = b.robot, dev = esc(b.id), off = b.online ? "" : "disabled";
+  const btn = (step, label, pan, tilt, cls) => `<button class="btn ${cls || ""}" data-act="robot_calibrate" data-dev="${dev}"
+    data-robot="${step}" data-pan="${pan || 0}" data-tilt="${tilt || 0}" ${off}>${label}</button>`;
+  const calib = r?.mode === "calibrate", locked = !calib ? "disabled" : "";
+  const now = !r ? "还没读：点「读取状态」或「进入校准」"
+    : `${calib ? "校准中" : "正常运行"}${r.stopped ? " · <b>急停中</b>" : ""}：水平 ${r.pan}°、俯仰 ${r.tilt}°；`
+      + `中位 ${r.pan_center}°/${r.tilt_center}°（${r.calibrated ? "保存过" : "默认，没保存过"}）`;
+  const sensors = r ? kv([["摸头", `开机以来 ${r.touches} 次${r.touch ? "，现在摸着" : ""}`],
+    ["红外", `左 ${r.ir_left ? "遮住" : "空"} · 右 ${r.ir_right ? "遮住" : "空"}`]]) : "";
+  return `<h4>舵机校准${b.online ? "" : "（板子待机中：唤醒后再点）"}</h4>
+    <p class="note" style="margin-top:4px">${now}</p>${sensors}
+    <div class="btns">${btn("enter", "进入校准（回到 90°）")}${btn("default", "回到 90°")}${btn("custom", "回到保存的中位")}${btn("status", "读取状态")}</div>
+    <div class="btns">${btn("nudge", "水平向左 1°", -1, 0)}${btn("nudge", "水平向右 1°", 1, 0)}
+      ${btn("nudge", "俯仰向上 1°", 0, 1)}${btn("nudge", "俯仰向下 1°", 0, -1)}
+      ${btn("nudge", "左 5°", -5, 0)}${btn("nudge", "右 5°", 5, 0)}${btn("nudge", "上 5°", 0, 5)}${btn("nudge", "下 5°", 0, -5)}</div>
+    <div class="btns">${btn("save", "保存为中位")}${btn("exit", "返回正常运行")}${btn("stop", "立即急停", 0, 0, "danger")}${btn("resume", "恢复舵机供电")}</div>
+    <p class="note">先点「进入校准」，两个舵机慢慢回到 90°；看头哪边歪就点微调，正了点「保存为中位」（存在板子里，原固件也读这一份），再「返回正常运行」。
+      校准时对话中舵机也通电。微调、保存要先进入校准${calib ? "" : "（现在不在校准）"}。急停断开两路舵机信号，点「恢复舵机供电」才动。</p>`;
+}
 let uploadFor = "";  // the board the picker was opened for
 document.addEventListener("click", e => {
   const b = e.target.closest("button[data-upload]"); if (!b) return;
@@ -345,6 +367,7 @@ document.addEventListener("click", e => {
   // "说一句话": the text comes from the box next to the button
   let value = b.dataset.from ? document.getElementById(b.dataset.from).value : b.dataset.val;
   if (b.dataset.agent) value = { agent: b.dataset.agent, names: value };  // 呼名：哪个 AI 的
+  if (b.dataset.robot) value = { step: b.dataset.robot, pan: Number(b.dataset.pan), tilt: Number(b.dataset.tilt) };
   act(b.dataset.act, b.dataset.dev, value, b.dataset.ask);
 });
 document.addEventListener("keydown", e => {
@@ -435,6 +458,7 @@ function renderDevices() {
         <div><h4>声音和屏幕</h4>${kv([["音量", i.volume], ["亮度", i.brightness]])}</div>
       </div>
       ${boardControls(b, i)}
+      ${robotBlock(b)}
       ${firmwareBlock(b)}
       <h4>MCP 工具（${tools.length}）</h4>
       <div class="tools">${tools.length ? tools.map(t => `<span class="pill ${t.user_only ? "" : "acc"}" title="${esc(t.description)}">${esc(t.name)}${t.user_only ? " · 仅后端" : ""}</span>`).join("") : `<span class="note">没读到</span>`}</div>

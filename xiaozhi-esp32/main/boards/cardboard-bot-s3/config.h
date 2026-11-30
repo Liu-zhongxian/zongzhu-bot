@@ -24,8 +24,8 @@
 #define DISPLAY_SCL_PIN GPIO_NUM_9   // J1-15
 #define DISPLAY_WIDTH   128
 #define DISPLAY_HEIGHT  64
-#define DISPLAY_MIRROR_X true
-#define DISPLAY_MIRROR_Y true
+#define DISPLAY_MIRROR_X false  // 屏装在外壳里是倒着的（2026-11-28），整体转 180°
+#define DISPLAY_MIRROR_Y false
 
 // 机器人部件（动作见 cardboard_robot.h）
 #define IR_LEFT_GPIO     GPIO_NUM_4   // J1-4 左红外 OUT，遮挡时低电平

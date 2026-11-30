@@ -124,6 +124,15 @@ def note_info(device_id, info):
         _save()
 
 
+_robots = {}  # device_id -> (time, the cardboard robot's calibration state); not saved, it is only for the page
+
+
+def note_robot(device_id, robot):
+    """What self.robot.calibrate last answered (core/gateway/control.py robot_calibrate)."""
+    if device_id:
+        _robots[device_id] = (time.time(), robot)
+
+
 def disconnected(conn):
     _conns.pop(id(conn), None)
     if conn.device_id in _boards:
@@ -362,6 +371,7 @@ def snapshot(config):
             "seen": info.get("seen"),
             "info": _with_play(info.get("info"), device_id) if bridge else info.get("info"),
             "bridge": bridge,
+            "robot": _robots[device_id][1] if device_id in _robots else None,
         })
     boards.sort(key=lambda b: (not b["online"], b["name"]))
     recent = [{k: v for k, v in r.items() if not k.startswith("_")} | {"board": names.get(r["device"], "")}

@@ -280,6 +280,13 @@ bool Assets::LvglStrategy::Apply(Assets* assets, bool refresh_display_theme) {
 
     Assets::LoadSrmodelsFromIndex(assets, root.get());
 
+    // 屏幕初始化失败时板子换成 NoDisplay，LVGL 没有初始化；下面建字体会调 lv_malloc 直接崩溃、反复重启
+    // （2026-11-29 小纸壳机器人 OLED 的 I2C 不通时串口看到的）。唤醒词模型上面已经装好，字体和表情跳过。
+    if (!lv_is_initialized()) {
+        ESP_LOGW(TAG, "No LVGL display, skip fonts and emojis");
+        return true;
+    }
+
     auto& theme_manager = LvglThemeManager::GetInstance();
     auto light_theme = theme_manager.GetTheme("light");
     auto dark_theme = theme_manager.GetTheme("dark");

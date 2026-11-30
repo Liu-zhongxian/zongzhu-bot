@@ -3,6 +3,7 @@
 #include "wifi_board.h"
 #include "codecs/no_audio_codec.h"
 #include "display/oled_display.h"
+#include "mcp_server.h"
 #include "application.h"
 #include "button.h"
 #include "config.h"
@@ -10,6 +11,7 @@
 #include "cardboard_robot.h"
 
 #include <esp_log.h>
+#include <string>
 #include <driver/i2c_master.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_lcd_panel_vendor.h>
@@ -26,7 +28,32 @@ private:
     Button boot_button_;
     CardboardRobot* robot_ = nullptr;
 
+    // 开机扫一遍 I2C（正着接、SDA/SCL 接反各一次），屏不亮时看日志分清是没接上还是接反、地址不对（2026-11-29）
+    static void ScanI2c(gpio_num_t sda, gpio_num_t scl, const char* label) {
+        i2c_master_bus_config_t config = {};
+        config.i2c_port = (i2c_port_t)0;
+        config.sda_io_num = sda;
+        config.scl_io_num = scl;
+        config.clk_source = I2C_CLK_SRC_DEFAULT;
+        config.glitch_ignore_cnt = 7;
+        config.flags.enable_internal_pullup = 1;
+        i2c_master_bus_handle_t bus;
+        if (i2c_new_master_bus(&config, &bus) != ESP_OK) return;
+        std::string found;
+        for (uint16_t addr = 0x08; addr < 0x78; addr++) {
+            if (i2c_master_probe(bus, addr, 20) == ESP_OK) {
+                char hex[8];
+                snprintf(hex, sizeof(hex), " 0x%02X", addr);
+                found += hex;
+            }
+        }
+        i2c_del_master_bus(bus);
+        ESP_LOGI(TAG, "I2C 扫描（%s，SDA=%d SCL=%d）：%s", label, sda, scl, found.empty() ? "没有设备回应" : found.c_str());
+    }
+
     void InitializeDisplayI2c() {
+        ScanI2c(DISPLAY_SDA_PIN, DISPLAY_SCL_PIN, "照接线");
+        ScanI2c(DISPLAY_SCL_PIN, DISPLAY_SDA_PIN, "SDA/SCL 对调");
         i2c_master_bus_config_t bus_config = {
             .i2c_port = (i2c_port_t)0,
             .sda_io_num = DISPLAY_SDA_PIN,
@@ -90,6 +117,21 @@ private:
         });
     }
 
+    // 网关页面的舵机校准用（[user] 工具，AI 看不到），见 cardboard_robot.h 开头
+    void InitializeTools() {
+        McpServer::GetInstance().AddUserOnlyTool(
+            "self.robot.calibrate",
+            "Servo calibration for the gateway page. action: status, enter, default, custom, nudge, save, exit, "
+            "stop, resume; pan/tilt: degrees for nudge.",
+            PropertyList({Property("action", kPropertyTypeString),
+                          Property("pan", kPropertyTypeInteger, 0, -10, 10),
+                          Property("tilt", kPropertyTypeInteger, 0, -10, 10)}),
+            [this](const PropertyList& properties) -> ReturnValue {
+                return robot_->Calibrate(properties["action"].value<std::string>(),
+                                         properties["pan"].value<int>(), properties["tilt"].value<int>());
+            });
+    }
+
 public:
     CardboardBotBoard() : boot_button_(BOOT_BUTTON_GPIO) {
         SeedDefaultOtaUrl();
@@ -98,6 +140,7 @@ public:
         InitializeSh1106Display();
         InitializeButtons();
         robot_->Start();
+        InitializeTools();
     }
 
     virtual AudioCodec* GetAudioCodec() override {
