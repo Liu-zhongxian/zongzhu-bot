@@ -5,7 +5,7 @@
 ![Zongzhu: a desktop voice terminal with a pair of white eyes on a black round screen](docs/images/banner.jpg)
 
 [![Firmware](https://img.shields.io/badge/firmware-2.5.2.9-black)](https://github.com/Liu-zhongxian/zongzhu-bot/releases/latest)
-[![Board](https://img.shields.io/badge/board-Waveshare_1.75C_|_Lichuang_SZPI_S3-blue)](#what-you-need)
+[![Board](https://img.shields.io/badge/board-Waveshare_1.75C_|_Lichuang_SZPI_S3_|_Cardboard_Bot-blue)](#what-you-need)
 [![Speaker](https://img.shields.io/badge/optional-Xiaomi_Smart_Speaker_Pro-orange)](#xiaomi-smart-speaker-pro-optional-experimental)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -20,6 +20,7 @@ Zongzhu has two parts: an ESP32-S3 screen board, and a backend that runs on your
 - **The board** listens and speaks. Its screen is a pair of eyes that blink, follow your finger, and get dizzy when you shake it.
 - **The backend** recognizes speech, and its gateway decides who gets each sentence.
 - A **Xiaomi Smart Speaker Pro** with patched firmware can join too. It works like a Zongzhu board without a screen.
+- The **Cardboard Bot** is a Zongzhu in a cardboard shell that turns its head toward people its IR sensors see.
 
 ```
 Zongzhu board ─┐                    backend on your computer
@@ -52,6 +53,7 @@ Open `http://<computer address>:8003/gateway` in a browser. Phones and computers
   - Set volume and brightness, and reboot the board.
   - Change the wake word without reflashing.
   - Control the Xiaomi speaker: volume, play / pause, make it say something, interrupt XiaoAI.
+  - Calibrate the Cardboard Bot's servo centres: back to the default 90°, nudge 1° at a time, save.
 - **Handed-over tasks**: every task given to the Bot, listed separately as waiting, replied, read aloud or timed out.
 - **How it works**: draws, from your current config, each step a sentence takes from the microphone to the reply.
 - **Firmware updates**: upload firmware for your own board on the page, then choose "update now" or "update at next boot". Model, chip and version are checked before upload, so firmware for the wrong board is refused.
@@ -81,6 +83,15 @@ After you flash the open-xiaoai patched firmware, the speaker connects straight 
 - You can interrupt the speaker while it is speaking and ask something new. Once the new answer is done, it finishes what it was saying before.
 - Tested end to end only on the OH2P with firmware 1.62.2. Flashing can brick the speaker. The steps are in the [GUIDE](docs/GUIDE.en.md#xiaomi-smart-speaker-pro-optional); flashing details and the way back are in [zongzhu-speaker](zongzhu-speaker/README.md) (Chinese).
 
+### Cardboard Bot
+
+An ESP32-S3-DevKitC-1 N16R8 board with an OLED, two servos, two IR sensors, touch and audio modules, built into a cardboard shell.
+
+- **It moves**: when the IR sensors see someone it turns that way and looks up. When it loses them it holds still for a moment, then slowly re-centres instead of sweeping around. During a conversation its head stays still. Nodding when you touch its head is still being tuned.
+- **Its own page on the web flasher**: wiring pictures, a pin table, an A4 cardboard cutting template, and 7 module test programs (screen, IR, pan servo, tilt servo, touch, audio, servo calibration). Each one flashes with one click, connects by itself and is tested right on the page; no BOOT or RST presses.
+- **Servo centres survive reflashing**: the centres you calibrate in the test program or on the gateway page are stored on the board and kept when you flash Zongzhu from the web page.
+- The test programs' source, wiring pictures and cardboard template are in [`cardboard-teaching/`](cardboard-teaching/README.md) (Chinese), made by @Drunk.
+
 ### Accurate recognition, a living screen
 
 - **Recognition**: local, offline speech recognition (X-ASR) that handles mixed Chinese and English.
@@ -96,7 +107,7 @@ Gestures, the expression list and what you can say for music are in the [full gu
   - Waveshare ESP32-S3-Touch-AMOLED-1.75C;
   - Lichuang (立创) SZPI ESP32-S3 ([notes](docs/BOARD-SZP.md), Chinese).
   - An M5Stack StopWatch build exists too, but hasn't run on a real board yet ([notes](docs/BOARD-STOPWATCH.md), Chinese).
-  - Cardboard Bot (ESP32-S3-DevKitC-1 N16R8 with OLED, servos, IR and touch): voice verified on a board, movement not yet checked in a finished shell ([notes](docs/BOARD-CARDBOARD.md), Chinese).
+  - Cardboard Bot (ESP32-S3-DevKitC-1 N16R8 with OLED, servos, IR and touch): voice, IR following and servo calibration verified on a board; wiring and module tests are on the web flasher's Cardboard Bot page ([notes](docs/BOARD-CARDBOARD.md), Chinese).
 - **Computer**: an always-on Mac (verified on Apple Silicon) runs the backend. It must be on the same 2.4 GHz LAN as the board. On Windows or Linux, [run it in Docker](deploy/docker/README.md) (everything but local music) or [on a public server](deploy/README.md) (both Chinese).
 - **Bot**: your Grok Bot must expose a webhook **and be able to write files on this computer**, or replies never reach the board ([interface](docs/GUIDE.en.md#bot-interface)).
 
@@ -162,6 +173,7 @@ This project's own changes are in:
 | Firmware | `xiaozhi-esp32/main/boards/common/zongzhu/` and the board directories |
 | Backend | under `xiaozhi-esp32-server/main/xiaozhi-server/core/`:<br>`gateway/`: the gateway and its page; music in `gateway/skills/music/`, the Xiaomi speaker in `gateway/xiaoai/`, firmware releases in `gateway/releases.py`<br>`handle/grokBot*.py`: sending to the Bot and its replies<br>`utils/asr_text.py`: hotwords and corrections |
 | The speaker side | `zongzhu-speaker/`: patches, the Client source, flashing and install scripts |
+| Cardboard Bot | `cardboard-teaching/`: source of the module tests and servo calibration program, plus the wiring-picture and cardboard-template scripts; built copies in `firmware/cardboard-teaching-0.4/` |
 | Everything else | `web/` (web flasher), `tools/` (building and publishing firmware, changing the wake word), `deploy/` (server, Docker), `examples/`, `docs/` |
 
 The rest of the two upstream directories is kept mostly as is, so later upstream merges stay simple and the project keeps up with Xiaozhi firmware updates. Upstream base commits are in `UPSTREAM.json`.
