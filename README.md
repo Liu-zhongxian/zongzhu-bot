@@ -5,7 +5,7 @@
 ![宗主：黑底圆屏上一对白色眼睛的桌面语音终端](docs/images/banner.jpg)
 
 [![固件](https://img.shields.io/badge/固件-2.5.2.9-black)](https://github.com/Liu-zhongxian/zongzhu-bot/releases/latest)
-[![板型](https://img.shields.io/badge/板型-微雪_1.75C_|_立创实战派_S3-blue)](#需要准备)
+[![板型](https://img.shields.io/badge/板型-微雪_1.75C_|_立创实战派_S3_|_小纸壳机器人-blue)](#需要准备)
 [![音箱](https://img.shields.io/badge/可选-小米智能音箱_Pro-orange)](#小米智能音箱-pro可选实验)
 [![许可](https://img.shields.io/badge/许可-MIT-green)](LICENSE)
 
@@ -20,6 +20,7 @@
 - **板子**负责听和说。屏幕是一对会眨眼、会跟手、摇晃会晕的眼睛。
 - **后端**负责识别语音，再由里面的网关决定这句话交给谁。
 - 刷过补丁固件的**小米智能音箱 Pro** 也能接进来，用起来就像一块没有屏幕的宗主。
+- **小纸壳机器人**是一块装在纸壳里、会转头的宗主：红外看到人，头就转过去。
 
 ```
 宗主板子 ─┐                    电脑上的后端
@@ -50,6 +51,7 @@
   - 调音量和亮度、重启板子。
   - 改唤醒词，不用重刷固件。
   - 控制小米音箱：调音量、播放 / 暂停、让它说一句话、打断小爱。
+  - 校准小纸壳机器人的舵机中位：回默认 90°、每次微调 1°、保存。
 - **转交任务**：交给 Bot 的每件事，在等、已回复、已念完、超时，分开列出。
 - **工作原理**：按你现在的配置，画出一句话从收音到朗读要经过哪几步。
 - **更新固件**：可以在页面上传固件给自己的板子，选"立即更新"或"下次开机更新"。上传前会核对型号、芯片和版本，刷错型号的固件会被拒绝。
@@ -79,6 +81,15 @@
 - 音箱在念的时候也能打断：喊一声，问新问题。新问题答完后，它会把刚才没念完的接着念完。
 - 目前只在 OH2P、固件 1.62.2 上完整做过。刷机有变砖风险，步骤见 [GUIDE](docs/GUIDE.md#接入小米智能音箱-pro可选)，刷机细节和退路见 [zongzhu-speaker](zongzhu-speaker/README.md)。
 
+### 小纸壳机器人
+
+ESP32-S3-DevKitC-1 N16R8 开发板，加上 OLED 屏、两个舵机、两个红外、触摸和音频模块，装进纸壳里。
+
+- **会动**：红外看到人就转过去并抬头。跟丢后在原地停一会儿再慢慢回中，不会左右乱扫。对话时头停在原地。摸头点头还在调。
+- **网页刷机里有专门一页**：接线图、引脚表、A4 纸板裁切模板，还有 7 个模块测试程序（屏幕、红外、水平舵机、俯仰舵机、触摸、音频、舵机校准）。每一步点一下就刷进板子，刷完自动连上，在网页上测，不用按 BOOT、RST。
+- **舵机中位不会丢**：在测试程序或网关页面里校准好的中位存在板子里，之后用网页刷宗主也会保留下来。
+- 测试程序的源码、接线图和纸板模板都在 [`cardboard-teaching/`](cardboard-teaching/README.md)，由 @Drunk 制作。
+
 ### 听得准，屏幕会动
 
 - **识别**：本地离线识别（X-ASR），中英混说也能认，比如"帮我看一下 GitHub 上的 issue"。
@@ -94,7 +105,7 @@
   - 微雪 ESP32-S3-Touch-AMOLED-1.75C；
   - 立创·实战派 ESP32-S3（[说明](docs/BOARD-SZP.md)）。
   - M5Stack StopWatch 也能编译，但还没上过实机（[说明](docs/BOARD-STOPWATCH.md)）。
-  - 小纸壳机器人（ESP32-S3-DevKitC-1 N16R8 加 OLED、舵机、红外、触摸）：对话已实机验证，动作待装好外壳再测（[说明](docs/BOARD-CARDBOARD.md)）。
+  - 小纸壳机器人（ESP32-S3-DevKitC-1 N16R8 加 OLED、舵机、红外、触摸）：对话、红外跟随、舵机校准已实机验证，接线和模块测试在网页刷机的"小纸壳机器人"一页（[说明](docs/BOARD-CARDBOARD.md)）。
 - **电脑**：一台常开的 Mac（在 Apple 芯片上验证过）运行后端，要和板子在同一个 2.4GHz 局域网。Windows、Linux 可以[用 Docker 运行](deploy/docker/README.md)（点歌除外），或[部署到公网服务器](deploy/README.md)。
 - **Bot**：你的 Grok Bot 要提供 Webhook，并且**能往这台电脑写文件**，回复才能回到板子上（[接口要求](docs/GUIDE.md#bot-接口要求)）。
 
@@ -160,6 +171,7 @@ bash tools/local_music_setup.sh    # 下载 go-music-dl 和 mpv 到 local-music/
 | 固件 | `xiaozhi-esp32/main/boards/common/zongzhu/` 和各板目录 |
 | 后端 | `xiaozhi-esp32-server/main/xiaozhi-server/core/` 下的这几处：<br>`gateway/`：网关和网关页面；点歌在 `gateway/skills/music/`，小米音箱在 `gateway/xiaoai/`，固件发布在 `gateway/releases.py`<br>`handle/grokBot*.py`：Bot 的提交和回复<br>`utils/asr_text.py`：热词和纠错 |
 | 小米音箱这一边 | `zongzhu-speaker/`：补丁、Client 源码和刷机、安装脚本 |
+| 小纸壳机器人 | `cardboard-teaching/`：模块测试和舵机校准程序的源码、接线图和纸板模板脚本；编好的在 `firmware/cardboard-teaching-0.4/` |
 | 其他 | `web/`（网页刷机）、`tools/`（编译、发布固件、改唤醒词）、`deploy/`（服务器、Docker）、`examples/`、`docs/` |
 
 两个上游目录里其余的代码基本保持原样，方便以后合并上游、跟上小智固件的更新。上游基线的提交记录在 `UPSTREAM.json`。
